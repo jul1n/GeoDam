@@ -359,7 +359,11 @@
     "data/stats.json": {
       "bytes": 2652,
       "sha256": "0b05a14f6dd5d92e557ff5f3f6da191d68560e123ffe46e2c87f229c2b18a97e"
+    },
+    "data/summary.json": {
+      "bytes": 3586,
+      "sha256": "2bdc0855ed86a81529ad8445b54972af251d54275e56ddda3f285307757a4b78"
     }
   },
-  "fingerprint": "4a2df427a9fc1762"
+  "fingerprint": "5eefd0800f9a55d5"
 }

@@ -45,3 +45,13 @@ test("profile import validates format, ignores untrusted keys and preserves prev
 test("accepted contributions grant a single reward",()=>{
   const before=P.get().xp;P.acceptContribution("unit-dam");P.acceptContribution("unit-dam");assert.equal(P.get().xp,before+25);
 });
+test("home summary matches the dataset",()=>{
+  const read=n=>JSON.parse(readFileSync(new URL("../public/data/"+n,import.meta.url)));
+  const summary=read("summary.json"),photos=read("photos.json");
+  assert.equal(summary.world,dams.length);
+  for(const k of Object.keys(S.CONTINENTS)){
+    const pool=S.continentPool(dams,k);assert.equal(summary.continents[k],pool.length);
+    for(const d of pool)assert.equal(summary.mixed[d.id]||summary.iso[d.iso],k);
+  }
+  assert.deepEqual(summary.levels,S.LEVELS.filter(l=>S.poolUsable(S.levelPool(l,"world",dams,photos),true)));
+});

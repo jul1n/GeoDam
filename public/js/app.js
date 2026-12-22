@@ -1,4 +1,4 @@
-import {tr,savedGame,saveGame,clearGame,announce,coordinateControl,decorateGame,homeExtras,installHelp,setupConnectivity,setupUpdates} from "./experience.js";
+import {keepOffline,tr,savedGame,saveGame,clearGame,announce,coordinateControl,decorateGame,homeExtras,installHelp,setupConnectivity,setupUpdates} from "./experience.js";
 import * as S from "./shared.js";
 import { t, getLang, setLang, countryOf, applyStatic } from "./i18n.js";
 import { api, DEMO, setResolver } from "./api.js";
@@ -20,6 +20,7 @@ const CONT_LABEL = { EUROPE: ["Europe", "Europe"], ASIA: ["Asie", "Asia"], AFRIC
 const PIN_GUESS = "#ee813c", PIN_TRUTH = "#76b861";
 
 let dams=[],map=null,stats=null,datasetVersion="";
+let summary = { world: 0, continents: {}, levels: [], iso: {}, mixed: {} };   // totaux précalculés : l'accueil s'affiche sans charger les barrages
 let countries = [], bounds = {}, missingPool = null;
 const poolCache = new Map();                         // ISO -> barrages du pays (chargés à la demande)
 let ctx = { scope: "world", pool: [], info: S.WORLD, name: "", bounds: null };   // zone de jeu courante
@@ -64,6 +65,14 @@ const contName = (k) => CONT_LABEL[k][getLang() === "fr" ? 0 : 1];
 const placeOf = (d) => (multi() ? countryOf(d) : d.s || d.ci || countryOf(d));
 const bboxOf = (pool) => { const [s, w, n, e] = S.robustBox(pool); return L.latLngBounds([[s, w], [n, e]]).pad(0.03); };
 function setWorld() { ctx = { scope: "world", pool: dams, info: S.WORLD, name: t("scope.world"), bounds: null }; }
+// Les barrages du monde (2,7 Mo) ne sont chargés qu'au lancement d'une partie mondiale ou continentale, ou d'une recherche.
+let damsReady = null;
+function loadDams() {
+  damsReady ??= Promise.all([fetch("data/dams.json").then((r) => { if (!r.ok) throw new Error(t("data.err")); return r.json(); }), loadPhotos().catch(() => null)])
+    .then(([d]) => { dams = d; if (inWorld()) ctx.pool = dams; keepOffline(["data/dams.json", "data/photos.json"]); return dams; })
+    .catch((e) => { damsReady = null; throw e; });
+  return damsReady;
+}
 async function loadCountry(iso) {
   if (!poolCache.has(iso)) {
     const r = await fetch(`data/country/${iso}.json`); if (!r.ok) throw new Error("scope");
@@ -73,19 +82,20 @@ async function loadCountry(iso) {
 }
 async function setCountry(iso) {
   const c = countries.find((x) => x.iso === iso); if (!c) throw new Error("scope");
-  const pool = await loadCountry(iso);
+  const [pool] = await Promise.all([loadCountry(iso), loadPhotos().catch(() => null)]);
   ctx = { scope: iso, pool, info: S.poolInfo(pool, iso), name: cname(c), bounds: bboxOf(pool), iso };
 }
 async function selectScope(v) {
   if (v === "world") return setWorld();
   if (v.startsWith("ct:")) {
+    await loadDams();
     const k = v.slice(3), pool = S.continentPool(dams, k);
     ctx = { scope: v, pool, info: S.poolInfo(pool, v), name: contName(k), bounds: bboxOf(pool) }; return;
   }
   await setCountry(v);
 }
 const allScopes = () => [
-  ...Object.keys(S.CONTINENTS).map((k) => ({ id: "ct:" + k, fr: CONT_LABEL[k][0], en: CONT_LABEL[k][1], n: S.continentPool(dams, k).length })),
+  ...Object.keys(S.CONTINENTS).map((k) => ({ id: "ct:" + k, fr: CONT_LABEL[k][0], en: CONT_LABEL[k][1], n: summary.continents[k] || 0 })),
   ...countries.map((c) => ({ id: c.iso, fr: c.fr, en: c.en, n: c.n })),
 ];
 // Liste déroulante « zone de jeu » affichée pendant une partie : permet de basculer vers un continent ou un pays.
@@ -110,7 +120,7 @@ const loadPhotos = async () => {
 };
 // Niveau de difficulté (mémorisé) : facile = photo + indices ; moyen = photo seule ; difficile = indices seuls.
 const curLevel = () => { const v = store.get("geodam-level"); return S.LEVELS.includes(v) ? v : "easy"; };
-const levelOk = (l) => (photosPool ? S.poolUsable(S.levelPool(l, ctx.scope, ctx.pool, photosPool), ctx.info.distinct) : l === "hard");
+const levelOk = (l) => (inWorld() && !dams.length ? summary.levels.includes(l) : photosPool ? S.poolUsable(S.levelPool(l, ctx.scope, ctx.pool, photosPool), ctx.info.distinct) : l === "hard");
 const usableLevel = (l) => (levelOk(l) ? l : levelOk("easy") ? "easy" : "hard");
 let lbLevel = null;
 const photoFor = (d) => (d?.img ? d : photoByReg.get(d?.id));
@@ -118,6 +128,8 @@ async function loadMissing() { if (!missingPool) missingPool = await (await fetc
 
 // Le mode démo (GitHub Pages) simule le serveur dans le navigateur : il a besoin des mêmes pools que le Worker.
 setResolver(async (scope) => {
+  if (scope === "progress") return { stats, missing: await loadMissing() };
+  if (scope === "world" || scope.startsWith("ct:")) await loadDams();
   if (scope.startsWith("ct:")) { const pool = S.continentPool(dams, scope.slice(3)); return { pool, info: S.poolInfo(pool, scope), photos: await loadPhotos() }; }
   if (scope === "world") return { pool: dams, info: S.WORLD, known:dams,stats,missing:await loadMissing(),photos:await loadPhotos() };
   const pool = await loadCountry(scope).catch(() => null);
@@ -183,7 +195,7 @@ function route() {
   setNav(r);
   const pages = {
     "": home,
-    register: () => renderRegister(app, { api, startMission: () => start("mission"), dams, pools: poolCache }),
+    register: () => renderRegister(app, { api, startMission: () => start("mission"), loadDams, total: summary.world, pools: poolCache }),
     glossary: () => renderGlossary(app), about: () => renderAbout(app, { demo: DEMO }),
   };
   (pages[r === "explore" ? "register" : r] || home)();
@@ -288,9 +300,9 @@ function home() {
   $("#cform").addEventListener("submit", (e) => { e.preventDefault(); pick(); });
   $("#cinput").addEventListener("input", (e) => { if (!e.inputType || e.inputType === "insertReplacementText") pick(); });
   $("#cworld")?.addEventListener("click", () => { setWorld(); home(); });
-  if (inWorld()) missionProgress($("#mprog"), api);
+  if (inWorld()) $(".leaderboard-details").addEventListener("toggle", () => missionProgress($("#mprog"), api), { once: true });
   showLeaderboard("map", $("#lb"));
-  homeExtras(app,{start,resume:resumeGame,selectScope,dams,api});
+  homeExtras(app,{start,resume:resumeGame,selectScope,summary,loadDams,api});
 }
 
 async function showLeaderboard(mode, el, highlight) {
@@ -376,10 +388,11 @@ async function start(mode,options={},resume=null) {
   inGame = true; setNav(""); document.body.classList.add("playing");
   app.innerHTML = `<p class="muted">${t("prep")}</p>`;
   try {
+    if (inWorld()) await loadDams();
     if (mode === "map" || mode === "daily") await loadPhotos().catch(() => {});   // photos : niveaux facile/moyen, solution, dernier indice du jour
     const level = mode === "map" ? (resume?.level || (training.revision ? "hard" : usableLevel(curLevel()))) : undefined;
     if (mode === "mission") await Promise.all([loadMissing(), fetch("data/bounds.json").then((r) => r.json()).then((b) => { bounds = b; })]);
-    if(resume)await selectScope(resume.scope);
+    if(resume){await selectScope(resume.scope);if(inWorld())await loadDams();}
     if(mode==="map"&&training.revision&&!ctx.pool.some(d=>P.mistakes().includes(d.id)))throw new Error(tr("Aucun barrage à réviser dans cette zone.","No dams to review in this area."));
     const sess=resume?.session || (training.practice?{token:"practice:"+crypto.randomUUID(),seed:crypto.randomUUID(),scope:ctx.scope,mode}:await api("session",{mode,scope:ctx.scope,level}));
     if(startup!==navigationEpoch)return;
@@ -602,8 +615,8 @@ function boot() {
   applyStatic(); setLogo();
   if (DEMO) $("#demo-banner").hidden = false;
   setupConnectivity();setupUpdates();
-  Promise.all([fetch("data/dams.json").then((r) => r.json()), fetch("data/countries.json").then((r) => r.json()), fetch("data/stats.json").then((r) => r.json()).catch(() => null), loadPhotos().catch(() => null),fetch("data/version.json").then(r=>r.json()).catch(()=>null)])
-    .then(([d,c,s,photos,version])=>{datasetVersion=version?.fingerprint||version?.version||"";dams=d; countries = c; stats = s; setWorld(); route(); })
+  Promise.all([fetch("data/summary.json").then((r) => r.json()), fetch("data/countries.json").then((r) => r.json()), fetch("data/stats.json").then((r) => r.json()).catch(() => null),fetch("data/version.json").then(r=>r.json()).catch(()=>null)])
+    .then(([sum,c,s,version])=>{datasetVersion=version?.fingerprint||version?.version||"";summary = sum; countries = c; stats = s; setWorld(); route(); })
     .catch(() => { app.innerHTML = `<p class="err">${t("data.err")}</p>`; });
 }
 boot();

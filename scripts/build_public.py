@@ -4,6 +4,24 @@ from pathlib import Path
 from datetime import datetime, timezone
 ROOT=Path(__file__).resolve().parents[1]
 def load(p):return json.loads((ROOT/p).read_text(encoding="utf-8"))
+CONTINENTS={"EUROPE":["EUROPE"],"ASIA":["ASIA"],"AFRICA":["AFRICA"],"NAMERICA":["AMERICA N.","AMERICA C."],"SAMERICA":["AMERICA S."],"OCEANIA":["AUSTRAL-ASIA"]}  # comme shared.js
+def make_summary():
+    """Totaux de l'accueil, pour l'afficher sans charger dams.json ni photos.json (même logique que levelPool)."""
+    world=load("public/data/dams.json");photos=load("public/data/photos.json")
+    key={ct:k for k,cts in CONTINENTS.items() for ct in cts}
+    count={k:0 for k in CONTINENTS};by_iso={}
+    for d in world:
+        k=key.get(d["ct"])
+        if k:count[k]+=1;by_iso.setdefault(d["iso"],{}).setdefault(k,[]).append(d["id"])
+    iso={i:max(ks,key=lambda k:len(ks[k])) for i,ks in by_iso.items()}
+    mixed={id:k for i,ks in by_iso.items() for k,ids in ks.items() if k!=iso[i] for id in ids}
+    easy=[p for p in photos[:500] if p.get("reg")];easy_ids={id(p) for p in easy}
+    rest=[p for p in photos if id(p) not in easy_ids];medium=rest if len(rest)>=8 else photos
+    lesser=[d for d in world if d.get("f")==2];hard=lesser if len(lesser)>=50 else world
+    levels=[n for n,pool in (("easy",easy),("medium",medium),("hard",hard)) if len(pool)>=8 and len({x["iso"] for x in pool})>=5]
+    return {"world":len(world),"continents":count,"levels":levels,"iso":iso,"mixed":mixed}
+def write_summary():
+    (ROOT/"public/data/summary.json").write_text(json.dumps(make_summary(),ensure_ascii=False,separators=(",",":")),encoding="utf-8",newline="\n")
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--limit",type=int);parser.add_argument("--output");parser.add_argument("--production",action="store_true");parser.add_argument("--worker",action="store_true",help="Render dam pages on demand in the Worker")
     args=parser.parse_args();out=Path(args.output) if args.output else ROOT/"public"
@@ -62,6 +80,7 @@ def main():
             write_page(lang,"barrages/"+safe_id(d["id"]),d["n"],d["n"]+" · "+str(d.get("c" if fr else "ce",""))+" · ICOLD 2025",body)
     out.mkdir(parents=True,exist_ok=True)
     (ROOT/"public/data/dam-index.json").write_text(json.dumps({id:d["iso"] for id,d in all_dams.items()},ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+    write_summary()
     # Split sitemap for installations with more than 50,000 URLs.
     sitemap_names=[]
     for i in range(0,len(urls),45000):

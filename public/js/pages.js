@@ -54,12 +54,13 @@ export function openSheet(d) {
 }
 
 // ---------------------------------------------------------------- Explorer
-function exploreBlock(el, { dams, pools }) {
+function exploreBlock(el, { loadDams, total, pools }) {
+  let dams = [];
   el.innerHTML = `<h2>🔎 ${t("explore.title")}</h2><p class="muted">${t("explore.lead")}</p><label class="sr" for="q">${t("explore.search")}</label>
     <input type="search" id="q" class="bigsearch" placeholder="${esc(t("explore.search"))}" autocomplete="off"><p class="muted" id="qinfo">${t("explore.hint")}</p>
     <ul class="results" id="res"></ul>`;
   const all = () => { const seen = new Set(), out = []; for (const d of [...dams, ...[...pools.values()].flat()]) if (!seen.has(d.id)) { seen.add(d.id); out.push(d); } return out; };
-  const coverage=document.createElement("p");coverage.className="muted small";coverage.textContent=tr("Recherche dans les "+all().length+" barrages chargés ; ce n’est pas tout le registre.","Searching "+all().length+" loaded dams; this is not the complete register.");el.insertBefore(coverage,el.querySelector("#q"));
+  const coverage=document.createElement("p");coverage.className="muted small";coverage.textContent=tr("Recherche dans "+total+" barrages ; ce n’est pas tout le registre.","Searching "+total+" dams; this is not the complete register.");el.insertBefore(coverage,el.querySelector("#q"));
   const hay = new WeakMap();
   const run = () => {
     const q = norm($("#q", el).value).trim(), box = $("#res", el);
@@ -74,14 +75,17 @@ function exploreBlock(el, { dams, pools }) {
     box.innerHTML = hits.slice(0, 40).map(([, , d], i) => `<li><button class="hit" data-i="${i}"><b>${esc(d.n)}</b><span>${esc([countryOf(d), d.r].filter(Boolean).join(" · "))}</span><em>${d.h != null ? d.h + " m" : ""}</em></button></li>`).join("");
     box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => openSheet(hits[+b.dataset.i][2])));
   };
-  $("#q", el).addEventListener("input", run);
+  // Les barrages sont chargés dès que le champ de recherche est utilisé, pas à l'ouverture de la page.
+  const load = () => loadDams().then((d) => { dams = d; run(); }).catch(() => { $("#qinfo", el).textContent = t("err.net"); });
+  $("#q", el).addEventListener("focus", load, { once: true });
+  $("#q", el).addEventListener("input", () => (dams.length ? run() : load()));
 }
 const $ = (s, el = document) => el.querySelector(s);
 
 // ---------------------------------------------------------------- Le registre en chiffres
-export async function renderRegister(el, { api, startMission, dams, pools }) {
+export async function renderRegister(el, { api, startMission, loadDams, total, pools }) {
   el.innerHTML = `<section class="page"><h1>${t("reg.title")}</h1><div class="icold-row"><a href="https://www.icold-cigb.org/" target="_blank" rel="noopener"><img class="logo-icold sm" src="img/logo-icold.png" alt="ICOLD · CIGB" width="64" height="64"></a><p class="lead">${t("reg.lead")}</p></div><div class="panel" id="exp"></div><div id="regbody" class="panel">…</div><p class="muted">${t("reg.note")}</p></section>`;
-  exploreBlock($("#exp", el), { dams, pools });
+  exploreBlock($("#exp", el), { loadDams, total, pools });
   let s;
   try { s = await (await fetch("data/stats.json")).json(); } catch{const panel=$("#regbody",el);if(panel)panel.textContent=t("err.net");return;}
   if(!$("#regbody",el))return;

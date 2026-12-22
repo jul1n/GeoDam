@@ -47,16 +47,20 @@ export function decorateGame(){
     b.onclick=()=>{const hidden=side.classList.toggle("mobile-collapsed");b.setAttribute("aria-expanded",String(!hidden));};
   }
 }
-export function homeExtras(app,{start,resume,selectScope,dams,api}){
+// Après une première partie, garde les données sur l'appareil pour l'entraînement hors ligne.
+export function keepOffline(urls){
+  navigator.serviceWorker?.ready.then(reg=>reg.active?.postMessage({type:"KEEP",urls})).catch(()=>{});
+}
+const continentOf=(id,iso,summary)=>summary.mixed[id]||summary.iso[iso];
+export function homeExtras(app,{start,resume,selectScope,summary,loadDams,api}){
   const el=document.createElement("section");el.className="panel learning";
   const g=savedGame(),learned=P.get().learned,due=P.mistakes();
   const continentNames=[["EUROPE","Europe","Europe"],["ASIA","Asie","Asia"],["AFRICA","Afrique","Africa"],["NAMERICA","Amérique du Nord","North America"],["SAMERICA","Amérique du Sud","South America"],["OCEANIA","Océanie","Oceania"]];
   el.innerHTML='<h2>'+tr("Jouer, apprendre, contribuer","Play, learn, contribute")+'</h2><div class="row"><button data-action="tutorial">'+tr("Tutoriel · une manche","Tutorial · one round")+'</button><button data-action="practice">'+tr("Entraînement · indices gratuits","Practice · free hints")+'</button><button data-action="revise" '+(!due.length?'disabled':'')+'>'+tr("Réviser mes erreurs","Review my mistakes")+'</button><a class="ghost" href="#/glossary">'+tr("Apprendre le vocabulaire","Learn the vocabulary")+'</a><button data-action="mission">'+tr("Contribuer au registre","Contribute to the register")+'</button></div>'+
     (g?'<p>'+tr("Une partie est sauvegardée sur cet appareil.","A game is saved on this device.")+'</p><div class="row"><button data-action="resume">'+tr("Reprendre","Resume")+'</button><button data-action="discard" class="ghost">'+tr("Abandonner la sauvegarde","Discard saved game")+'</button></div>':'')+
     '<h3>'+tr("Mes connaissances","My knowledge")+'</h3><p>'+Object.keys(learned).length+' '+tr("barrages étudiés","dams studied")+' · '+due.length+' '+tr("à réviser","to review")+'</p><div class="journeys">'+continentNames.map(([id,fr,en])=>{
-      const ct=id==="NAMERICA"?["AMERICA N.","AMERICA C."]:id==="SAMERICA"?["AMERICA S."]:id==="OCEANIA"?["AUSTRAL-ASIA"]:[id];
-      const pool=dams.filter(d=>ct.includes(d.ct)),count=pool.filter(d=>learned[d.id]).length;
-      return '<button class="ghost" data-journey="'+id+'">'+esc(tr(fr,en))+' · '+count+'/'+pool.length+'</button>';
+      const total=summary.continents[id]||0,count=Math.min(total,Object.entries(learned).filter(([dam,v])=>continentOf(dam,v.iso,summary)===id).length);
+      return '<button class="ghost" data-journey="'+id+'">'+esc(tr(fr,en))+' · '+count+'/'+total+'</button>';
     }).join("")+'</div>'+
     '<details><summary>'+tr("Mes barrages à réviser","My dams to review")+'</summary><ul>'+due.slice(0,20).map(id=>'<li>'+esc(learned[id].n)+' · '+Math.round(learned[id].km)+' km</li>').join("")+'</ul></details>'+
     '<p class="muted">'+tr("Profil local : exportez-le avant de changer d’appareil.","Local profile: export it before switching devices.")+'</p><div class="row"><button class="ghost" data-action="export">'+tr("Exporter mon profil","Export my profile")+'</button><label class="file-button">'+tr("Importer un profil","Import a profile")+'<input type="file" accept="application/json,.json"></label><button class="ghost" data-action="status">'+tr("Suivre mes contributions","Track my contributions")+'</button></div><div class="contribution-status" role="status"></div>'+
@@ -79,7 +83,7 @@ export function homeExtras(app,{start,resume,selectScope,dams,api}){
     if(action==="status"){
       const box=el.querySelector(".contribution-status");box.textContent=tr("Chargement…","Loading…");
       try{
-        const statuses=[];
+        const statuses=[],dams=await loadDams();
         for(const m of P.get().missions.filter(m=>Date.now()-m.date<90*864e5)){
           const res=await api("mission/status",{token:m.token});
           for(const it of res.items){
