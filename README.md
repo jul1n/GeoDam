@@ -210,3 +210,7 @@ npm test
 test/reliability.mjs vérifie concurrence, votes répétés, revue et protections des requêtes sur un serveur local avec les seuls secrets de test. test/browser.mjs vérifie mobile, clavier, reprise et hors ligne avec Playwright/Chrome. Le workflow Quality contrôle données, migration, logique, API et parcours navigateur.
 
 L’illustration d’accueil représente un barrage et sa retenue en coupe schématique, avec une restitution contrôlée en aval. Elle évoque l’irrigation, l’alimentation en eau et la régulation des débits, sans équipement de production électrique. Elle respecte la préférence de réduction des animations.
+
+## Licence
+
+Le code est sous [licence MIT](LICENSE). En sont exclus : les données du registre mondial des barrages et le logo de l'ICOLD (réutilisation soumise à l'accord de l'ICOLD), les photos de Wikimedia Commons (licence de chaque auteur) et les composants tiers, qui gardent leur propre licence (Leaflet, flag-icons).
