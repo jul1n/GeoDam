@@ -12,7 +12,7 @@ const glisse = (a, b, x) => { const k = borner((x - a) / (b - a), 0, 1); return 
    Position, dimensions, année, cours d'eau : registre du jeu (public/data). « crete » : tracé relevé sur l'image, en mètres vers l'est et le nord.
    cap, incline, d : point de vue d'arrivée (degrés, puis distance en rayons terrestres). pres : demi-côté de la photo aérienne, en km. */
 const LIEUX = [
-  { cle: "itaipu", nom: "Itaipu", la: -25.4067, lo: -54.5926, h: 196, len: 7750, cap: 12, incline: 58, d: 0.00185, eiffel: [-1500, -900], source: "Sentinel-2, 2025 / NASA HLS",
+  { cle: "itaipu", nom: "Itaipu", la: -25.4067, lo: -54.5926, h: 196, len: 7750, vise: [1250, -1300], cap: 12, incline: 56, d: 0.0019, eiffel: [-1500, -900], source: "Sentinel-2, 2025 / NASA HLS",
     crete: [[-640, -800], [-288, -190], [-160, 0], [320, -80], [960, -210], [1520, -400], [2160, -1040], [2560, -1760], [2880, -2560], [3200, -3360]] },
   { cle: "sanxia", nom: "les Trois-Gorges", la: 30.8229, lo: 111.004, h: 181, len: 2335, cap: -52, incline: 60, d: 0.00105, eiffel: [-1050, -950], source: "Sentinel-2, 2024 / NASA HLS",
     crete: [[-840, -760], [800, 900]] },
@@ -65,6 +65,7 @@ function boutonIndice() {
   $("indice").setAttribute("aria-disabled", String(fini));
 }
 function ouvrirManche(focus) {
+  racine.classList.toggle("touche", !!focus);
   const b = MANCHE[etat.rang];
   Object.assign(etat, { indices: 0, reponse: null, fini: false });
   $("photo").src = `img/${b.cle}-photo.webp`; $("photo").hidden = false;
@@ -133,7 +134,8 @@ $("plate").addEventListener("click", (e) => { const r = $("plate").getBoundingCl
 ouvrirManche(false);
 
 /* ---------- commandes au bouton et au clavier ---------- */
-let mode = "jeu", attente = 0;
+let mode = "jeu", attente = 0, range = false;
+racine.dataset.mode = "jeu";
 function vue(action) {
   if (!scene) return;
   const v = scene.libre, pas = 20 / v.zoom;
@@ -187,7 +189,8 @@ const large = () => innerWidth >= 900;
 const enOrbite = () => scene.distanceGlobe() * 0.92;
 function arrivee(i) {
   const l = LIEUX[i], sens = sections[i].classList.contains("gauche") ? 1 : -1;
-  return { lat: l.la, lon: l.lo, d: l.d * Math.max(1, (large() ? 1.45 : 0.85) / (innerWidth / innerHeight)), tilt: l.incline, az: l.cap, ox: large() ? 0.15 * sens : 0, oy: large() ? 0.08 : -0.22, lieu: i, k: 1 };
+  const [e, n] = l.vise ?? [0, 0];
+  return { lat: l.la + n / 111320, lon: l.lo + e / (111320 * Math.cos((l.la * Math.PI) / 180)), d: l.d * Math.max(1, (large() ? 1.45 : 0.85) / (innerWidth / innerHeight)), tilt: l.incline, az: l.cap, ox: large() ? 0.15 * sens : 0, oy: large() ? 0.08 : -0.29, lieu: i, k: 1 };
 }
 const depart = () => ({ lat: scene.libre.lat, lon: scene.libre.lon, d: scene.distanceGlobe() / scene.libre.zoom, tilt: 0, az: 0, ...centreJeu() });
 const centreJeu = () => (large() ? { ox: 0, oy: 0.03 } : { ox: 0, oy: -0.03 });
@@ -237,7 +240,8 @@ function defiler() {
     else if (q < 0.98 && Math.abs(q - (regle.q ?? -1)) > 0.004) { regle.q = q; regler(Math.round((glisse(0.3, 1, q) * 5000) / 50) * 50); }
     else if (change) regler(regle.km, regle.repere);
   }
-  if (change && mode === "jeu" && etat.reponse) { scene.effacer(); const b = MANCHE[etat.rang]; scene.epingler(etat.reponse); if (etat.fini && b) scene.reveler(etat.reponse, b, etat.resultats.at(-1).km); }
+  if (mode !== "jeu" && !range && (mode === "regle" || i || q > 0.2)) { range = true; scene.effacer(); if (mode === "regle") regler(regle.km, regle.repere); }
+  if (mode === "jeu" && range) { range = false; if (etat.reponse) { const b = MANCHE[etat.rang]; scene.epingler(etat.reponse); if (etat.fini && b) scene.reveler(etat.reponse, b, etat.resultats.at(-1).km); } }
   onglets.forEach((o, n) => { if (n === onglet) o.setAttribute("aria-current", "true"); else o.removeAttribute("aria-current"); });
 }
 
@@ -247,7 +251,7 @@ function legender({ altitude, metresParPixel, lat, lon, lieu: n, d }) {
   const vise = metresParPixel * 110, p = 10 ** Math.floor(Math.log10(vise)), m = [5, 2, 1].find((x) => x * p <= vise) * p;
   $("barre").style.width = `${m / metresParPixel}px`; $("echelle").textContent = m >= 1000 ? `${nombre(m / 1000)} km` : `${nombre(m)} m`;
   $("position").textContent = `${cote(lat, "N", "S")} ${cote(lon, "E", "O")}`;
-  $("source").textContent = n >= 0 && d < 0.0025 ? LIEUX[n].source : n >= 0 && d < 0.012 ? "NASA HLS et Landsat" : "NASA Blue Marble";
+  $("source").textContent = n >= 0 && d < 0.0025 ? LIEUX[n].source : n >= 0 && d < 0.09 ? (n < 2 ? "Sentinel-2 / NASA HLS" : "Landsat / NASA WELD") : "NASA Blue Marble";
   if (n >= 0) { $("e-crete").textContent = `crête ${nombre(LIEUX[n].len)} m`; $("e-hauteur").textContent = `hauteur ${LIEUX[n].h} m`; }
 }
 

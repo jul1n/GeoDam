@@ -69,7 +69,7 @@ export function creerScene(THREE, { canvas, etiquettes, barrages, reduit, poser,
   monde.add(terre, air);
 
   /* ---------- images rapprochées, posées à leur vraie place ---------- */
-  const NIVEAUX = [["region", 330, 0.34, 0.16], ["local", 14, 0.07, 0.024], ["pres", 0, 0.0032, 0.0014]];
+  const NIVEAUX = [["region", 330, 0.34, 0.16], ["vallee", 48, 0.17, 0.06], ["local", 14, 0.045, 0.016], ["pres", 0, 0.0032, 0.0014]];
   const uni = (couleur, opacite = 1) => new THREE.MeshBasicMaterial({ color: couleur, transparent: true, opacity: opacite, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
   function carreau(b, nom, demiKm, rang) {
     const N = 24, p = [], u = [], n = [], centre = vec(b.la, b.lo);
@@ -143,7 +143,7 @@ export function creerScene(THREE, { canvas, etiquettes, barrages, reduit, poser,
         tour.visible = tourBlanche.visible = eiffel;
         if (eiffel) { const a = new THREE.Vector3(ex, 0, -en), c = new THREE.Vector3(ex, 330, -en); tendre(tour, a, c, r * 1.5); tendre(tourBlanche, a, c, r * 2.6); }
         marques.crete = k > 0.35 ? auMonde(milieu[0], H, -milieu[1]) : null;
-        marques.hauteur = k > 0.95 ? auMonde(bout[0], H, -bout[1]) : null;
+        marques.hauteur = k > 0.95 ? auMonde(bout[0], H / 2, -bout[1]) : null;
         marques.eiffel = eiffel ? auMonde(ex, 330, -en) : null;
       },
     };
@@ -208,6 +208,7 @@ export function creerScene(THREE, { canvas, etiquettes, barrages, reduit, poser,
       const cache = pose.d > 0.5 && !devant(p);
       if (jeu && cache) { e.style.transform = `translate(${L / 2 - l}px, ${H / 2}px)`; continue; }
       e.classList.toggle("cachee", cache);
+      if (nom === "hauteur") { e.style.transform = `translate(${Math.round(borner(x + 12, 14, L - 2 * l - 14))}px, ${Math.round(borner(y - h / 2, 14, H - h - 44))}px)`; continue; }
       e.style.transform = `translate(${Math.round(borner(x, l + 14, L - l - 14) - l)}px, ${Math.round(borner(jeu ? y + 16 : y - h - 12, 70, H - h - 14))}px)`;
     }
   }
