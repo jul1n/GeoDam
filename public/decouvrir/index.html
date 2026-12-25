@@ -3,184 +3,193 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GéoDam : découvrez les grands barrages du monde en jouant</title>
-<meta property="og:url" content="https://jul1n.github.io/GeoDam/decouvrir/">
-<link rel="canonical" href="https://jul1n.github.io/GeoDam/decouvrir/">
-  <meta name="description" content="Un nom, une photo ou quelques indices : placez votre repère sur la carte et voyez à quelle distance se trouve le vrai barrage. Essayez une partie de cinq barrages sur un globe en relief.">
+  <title>GéoDam : où sont les grands barrages du monde ?</title>
+  <link rel="canonical" href="https://jul1n.github.io/GeoDam/decouvrir/">
+  <meta name="description" content="Posez votre repère sur une vraie image de la Terre, mesurez l’écart avec le vrai barrage, puis plongez de l’orbite jusqu’à Itaipu, aux Trois-Gorges, à Grand Coulee et à Serre-Ponçon.">
   <meta name="theme-color" content="#f3f3f3">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:site_name" content="GéoDam">
-  <meta property="og:title" content="GéoDam : découvrez les grands barrages du monde en jouant">
-  <meta property="og:description" content="Placez votre repère sur le globe et voyez à quelle distance se trouve le vrai barrage.">
-  <!-- À la mise en ligne : écrire ici l'adresse complète de l'image, les réseaux sociaux ignorent les adresses relatives. -->
+  <meta property="og:url" content="https://jul1n.github.io/GeoDam/decouvrir/">
+  <meta property="og:title" content="GéoDam : où sont les grands barrages du monde ?">
+  <meta property="og:description" content="Posez votre repère sur une vraie image de la Terre et voyez à combien de kilomètres se trouve le barrage.">
   <meta property="og:image" content="https://jul1n.github.io/GeoDam/decouvrir/partage.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="GéoDam : un globe clair, un repère orange et un arc qui rejoint un barrage.">
+  <meta property="og:image:alt" content="La Terre vue de l’espace, un repère orange et un arc qui rejoint un barrage.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="favicon.png">
-  <script>
-    // Thème clair par défaut, quel que soit le système ; seul le choix fait ici est retenu.
-    document.documentElement.classList.add("js");
-    try { if (localStorage.getItem("vitrine-geodam-theme") === "sombre") document.documentElement.dataset.theme = "sombre"; } catch (e) { /* stockage indisponible */ }
-  </script>
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="page.js"></script>
 </head>
 <body>
   <a class="evitement" href="#contenu">Aller au contenu</a>
-
   <header class="tete">
-    <p class="logo"><img src="logo.png" alt="" width="36" height="36"><span>Géo<b>Dam</b></span></p>
-    <div class="outils">
-      <a class="lien-tete" href="https://github.com/jul1n/GeoDam">Code source</a>
-      <button type="button" id="theme" class="bouton discret si-js" aria-pressed="false">Thème sombre</button>
-    </div>
+    <p class="logo"><img src="logo.png" alt="" width="30" height="30"><span>Géo<b>Dam</b></span></p>
+    <nav class="planches" aria-label="Planches de l’atlas"><a href="#contenu">La Terre</a><a href="#itaipu">Itaipu</a><a href="#sanxia">Trois-Gorges</a><a href="#coulee">Grand Coulee</a><a href="#serre">Serre-Ponçon</a><a href="#regle">Les points</a></nav>
+    <div class="outils"><a class="bouton principal" href="https://jul1n.github.io/GeoDam/">Jouer</a><button type="button" id="theme" class="bouton discret si-js" aria-pressed="false">Thème sombre</button></div>
   </header>
 
   <main id="contenu" tabindex="-1">
-    <section class="ouverture">
-      <div class="promesse">
-        <h1>Découvrez les grands barrages du monde en jouant</h1>
-        <p class="chapeau">Un nom, une photo ou quelques indices : à vous de placer le repère sur la carte. Plus vous êtes près du vrai barrage, plus vous marquez de points.</p>
-        <p class="appel"><a class="bouton principal" href="https://jul1n.github.io/GeoDam/">Essayer GéoDam</a></p>
-        <p class="note">Démonstration : scores gardés sur l’appareil. Sans compte ni installation.</p>
+    <div class="voyage" id="voyage">
+      <div class="scene si-js" id="scene">
+        <canvas id="globe" tabindex="0" role="application" aria-label="La Terre vue de l’espace" aria-describedby="mode-emploi"></canvas>
+        <span class="etiquette" id="e-distance" aria-hidden="true" hidden></span>
+        <span class="etiquette" id="e-crete" aria-hidden="true" hidden></span>
+        <span class="etiquette" id="e-hauteur" aria-hidden="true" hidden></span>
+        <span class="etiquette marine" id="e-eiffel" aria-hidden="true" hidden>tour Eiffel, 330 m</span>
+        <span class="croix" aria-hidden="true"></span>
+        <button type="button" class="bouton principal flottant" id="valider" hidden>Valider ici</button>
+        <div class="cadre" aria-hidden="true"></div>
+        <div class="legende" aria-hidden="true"><span id="altitude"></span><span class="echelle"><i id="barre"></i><b id="echelle"></b></span><span id="position"></span><span id="source"></span></div>
       </div>
 
-      <div class="plateau">
-        <div class="scene" id="scene">
-        <svg class="repli" viewBox="0 0 600 600" role="img" aria-label="Globe : un repère orange, relié par un arc à un barrage.">
-          <circle class="mer" cx="300" cy="300" r="261"/><path class="grille" d="M198 59L231 49M47 365L42 332L42 298L46 264L55 229L69 196L88 164L111 134L137 108L167 86L198 67L232 54M177 530L159 516L142 498L128 474L117 446L109 415L104 380L104 342L108 303L116 263L127 225L142 187L161 153L181 122L204 96L228 74L252 58M271 559L266 553L260 543L255 526L251 504L248 477L245 445L244 409L244 369L245 327L247 284L251 242L255 201L261 164L267 130L273 102L280 78L287 60M356 555L367 549L378 537L387 520L395 498L402 471L406 438L409 402L409 363L407 322L402 280L396 238L387 198L377 161L365 129L352 100L339 77L326 60M465 502L483 483L499 459L512 431L521 399L526 365L526 328L522 291L514 253L500 216L483 180L463 147L439 118L413 93L385 72L357 57M556 250L547 217L534 185L515 155L493 128L467 103L437 82L405 65L371 52M366 47M106 475L122 487L142 498L166 507L193 516L223 522L255 526L289 528L322 528L356 525L387 520L416 513L442 504L465 494L483 483L498 470M42 332L50 345L62 357L81 369L104 380L133 390L167 398L204 404L244 409L286 411L328 410L370 407L409 402L445 395L477 386L504 376L526 365L542 353L553 340L559 328M68 180L66 188L69 196L77 203L89 211L106 218L127 225L153 230L183 235L216 239L251 242L288 243L325 243L361 241L396 238L428 234L456 229L481 222L500 216L516 208L526 201L532 193L534 185M164 77L163 80L163 83L167 86L172 88L180 91L191 94L204 96L219 98L236 99L254 101L273 102L293 102L313 102L333 101L352 100L370 99L386 97L401 95L413 93L423 90L430 87L435 85L437 82L437 79L435 76"/><path class="terre" d="M228 209L241 212L250 211L261 206L277 206L291 205L300 203L305 205L303 211L300 219L305 225L314 227L325 230L328 235L339 239L348 240L348 231L355 225L362 227L372 231L383 233L394 233L399 229L404 230L407 237L414 247L418 255L426 268L428 273L437 283L439 294L445 298L451 311L459 315L468 323L469 329L474 334L484 327L498 318L498 326L494 345L489 361L479 375L469 390L460 401L453 414L448 424L450 431L452 441L449 458L440 469L430 475L419 484L419 491L417 497L405 504L402 509L397 515L388 522L376 529L365 533L350 535L342 537L335 537L335 533L333 528L326 522L323 517L322 507L315 498L309 490L312 480L319 468L321 461L316 453L313 441L310 434L298 423L293 414L297 408L299 398L298 390L292 386L283 387L277 388L272 380L263 376L250 377L233 383L219 379L203 381L195 375L186 368L175 355L173 349L167 341L160 331L160 325L158 318L163 311L166 300L166 293L164 283L169 276L172 269L180 257L189 249L198 244L205 239L207 231L214 221L223 217ZM217 201L217 192L222 181L224 171L229 168L244 171L252 171L256 164L257 158L253 153L246 150L247 147L253 146L258 146L258 142L265 144L270 140L274 136L280 133L283 129L290 127L295 125L294 119L295 113L301 110L301 116L299 121L303 124L311 122L314 125L321 122L327 121L331 123L334 118L333 112L336 110L341 112L338 106L340 103L348 102L353 101L348 99L339 100L334 102L329 98L328 92L330 88L334 85L330 83L326 84L326 87L320 93L319 98L324 102L320 107L319 113L314 119L309 119L306 111L302 105L295 109L288 107L287 98L291 92L300 88L305 82L309 77L314 73L321 70L326 69L333 69L336 70L341 72L350 73L359 76L360 79L353 80L346 79L354 85L362 86L357 83L364 84L362 78L367 79L360 73L365 74L368 77L370 73L374 71L379 69L377 67L383 67L390 68L382 65L377 62L372 59L375 59L382 62L392 66L401 72L396 68L383 62L377 58L375 56L375 54L370 52L366 50L362 48L358 47L363 47L362 47L366 48L374 50L374 49L372 49L368 48L375 50L370 48L364 47L360 46L356 45L352 44L346 43L344 43L338 41L331 41L329 40L322 40L316 39L309 39L300 39L305 39L314 39L319 39L324 40L322 40L333 41L345 43L354 44L359 46L364 47L369 48L372 49L380 51L393 56L388 54L382 52L376 50L361 46L356 45L362 46L369 48L377 50L384 53L389 54L399 58L412 64L423 70L419 68L421 68L429 73L434 76L444 82L457 91L463 96L467 99L473 104L479 110L481 112L485 115L489 120L495 126L490 120L486 117L487 118L483 113L489 120L485 115L493 124L495 126L497 128L493 124L499 130L502 135L505 138L508 142L512 147L512 148L517 155L524 165L528 172L535 186L538 192L541 199L540 196L540 198L544 208L546 212L548 218L551 227L553 236L555 245L557 255L556 249L555 245L555 242L556 246L558 257L559 264L559 269L560 275L561 283L561 288L561 286L560 277L559 268L558 259L556 249L554 237L552 232L554 239L554 240L551 229L549 222L547 215L548 220L549 226L551 231L551 237L554 253L554 261L556 271L557 286L557 294L556 299L554 293L551 280L546 266L543 254L539 244L537 249L532 243L533 239L529 237L524 233L513 238L502 240L497 233L492 238L481 234L473 224L468 226L468 230L473 237L479 242L484 250L484 244L487 251L495 251L498 239L502 247L509 249L513 253L511 267L512 274L507 284L499 297L488 310L475 320L469 323L465 311L464 302L453 287L444 278L435 265L421 246L418 238L417 248L407 237L404 230L413 229L414 220L414 209L412 200L406 200L399 204L390 202L385 205L376 202L371 194L368 186L367 183L359 183L354 186L356 192L361 198L359 206L352 204L349 197L343 189L339 181L335 177L321 168L314 164L314 161L309 163L310 168L315 172L317 177L326 180L336 188L329 186L331 194L327 199L325 190L319 186L310 181L302 174L295 167L289 171L284 174L278 172L272 174L272 179L261 184L255 191L257 195L252 200L245 204L235 204L230 208L227 203ZM296 39L285 39L294 39L288 39L281 39L270 40L263 41L256 42L246 44L241 45L236 47L231 48L220 51L213 54L206 56L204 57L219 52L208 55L199 59L206 57L204 58L199 60L192 62L186 65L178 69L171 73L167 75L159 80L154 83L146 89L138 95L131 101L134 98L143 92L152 86L158 81L173 73L173 75L167 79L159 85L159 86L166 83L157 91L148 99L140 110L133 113L129 116L126 112L118 117L122 116L118 121L113 127L112 130L117 128L111 133L103 136L106 132L110 130L107 130L103 132L99 137L97 139L94 141L89 146L85 152L80 159L78 162L75 167L72 172L64 187L61 194L63 189L68 180L73 171L75 167L77 164L75 168L77 164L80 160L78 162L73 171L68 180L61 194L58 201L57 204L59 199L59 198L58 200L56 207L54 213L51 220L50 224L48 231L45 241L44 248L42 258L42 260L41 267L40 272L41 263L41 267L42 260L42 256L44 248L47 234L50 223L55 210L55 208L62 192L71 175L75 166L86 150L95 139L106 125L110 121L99 133L91 144L81 157L88 147L100 131L109 122L117 113L128 103L139 94L151 85L161 79L174 71L168 75L173 72L187 64L201 58L215 53L226 50L234 47L248 44L257 42L259 42L263 41L269 41L285 39L275 40L270 40L281 39L290 39L289 39L282 39L291 39ZM41 267L42 261L42 260L41 265L41 269L41 264L40 272L41 279L42 280L42 289L43 307L47 315L50 326L53 340L53 348L57 355L65 370L72 376L80 385L90 397L93 407L91 418L89 425L92 436L96 448L97 455L94 455L91 453L91 457L97 464L99 467L101 470L105 473L98 465L104 473L110 479L107 476L112 481L109 479L115 484L120 489L122 491L128 497L134 502L142 508L153 516L152 515L142 508L130 499L119 489L109 478L99 467L92 458L83 446L75 433L65 413L55 392L47 365L41 334L39 319L39 313L39 308L39 297L39 295L39 287L40 276L40 272ZM244 48L235 51L235 53L219 60L213 65L200 70L189 78L181 87L182 91L193 85L205 78L225 73L241 70L249 67L263 59L271 54L284 49L282 48L281 46L280 46L279 45L274 46L269 46L266 45L264 45L256 46ZM231 80L236 79L239 80L248 79L249 84L241 87L235 87L229 86L232 84ZM246 140L253 139L270 137L272 130L268 128L264 120L265 110L260 109L264 106L258 106L253 112L254 118L259 121L258 126L253 127L253 131L249 132L256 134L251 135ZM247 131L249 123L252 121L247 118L243 121L238 122L238 126L233 131L238 133ZM558 288L559 292L560 298L559 305L558 298ZM457 473L450 482L451 491L458 487L470 469L482 449L484 436L476 448L462 459ZM311 200L325 198L323 206ZM292 185L298 184L298 193L293 194ZM294 177L298 175L297 182L295 181ZM362 211L374 212L368 214ZM400 210L408 206L403 212ZM50 224L49 229L47 237L47 236L48 229L48 230ZM120 125L134 115L137 113L130 119L129 126L122 132L120 130ZM223 52L213 56L204 62L194 68L188 70L178 76L175 75L182 70L184 67L189 66L198 62L206 58L208 56L210 55L225 50L223 51ZM235 48L243 47L247 46L256 45L266 44L267 43L263 43L259 43L250 45L240 47ZM230 49L228 50L227 51L232 49L235 48L238 47ZM252 44L246 45L253 44L259 43ZM182 67L179 69L189 64ZM301 52L307 51L311 51L314 51L311 54L308 57L304 55ZM362 65L359 60L353 56L354 55L353 53L357 53L358 56L359 59L368 65L365 66Z"/><path class="mer cote" d="M378 180L373 175L372 170L375 161L378 154L387 155L385 159L390 163L395 160L399 158L392 154L398 149L403 149L402 156L407 162L421 169L422 174L413 177L403 175L393 175L387 179ZM438 163L444 168L450 174L453 183L460 189L470 188L465 178L460 174L460 166L453 163L442 155L446 150L442 144L435 147L431 152ZM116 115L113 118L105 126L108 122ZM104 127L105 127L103 128ZM418 399L430 397L426 411L417 412ZM404 420L407 419L411 442L408 443ZM424 444L426 445L426 463L424 462ZM467 99L461 94L448 85L450 86ZM458 147L459 140L463 145L463 152ZM353 99L357 97L356 100ZM358 92L365 95L363 96Z"/>
-          <path class="arc" d="M376 436L373 430L369 423L364 414L358 403L351 392L344 378L335 363L326 347L317 330L307 313L297 296L287 278L278 262L269 246L261 231L254 218L247 207L241 196L236 188L232 181"/><circle class="epingle" cx="376" cy="436" r="8"/>
-          <g transform="translate(232 159) scale(.62)"><path class="mur" d="M-27-20h54L17 30h-34Z"/><path class="eau" d="M-27-20h13l5 50h-8Z"/><path class="crete" d="M-31-25h62v8h-62Z"/></g>
-        </svg>
-          <canvas id="globe" tabindex="0" role="application" aria-label="Globe à explorer" aria-describedby="mode-emploi" hidden></canvas>
-          <span class="viseur" aria-hidden="true"></span>
-          <span class="etiquette" id="etiquette" aria-hidden="true" hidden></span>
-          <span class="releve" id="releve" aria-hidden="true"></span>
+      <section class="ouverture" aria-labelledby="titre">
+        <div class="promesse">
+          <h1 id="titre">Où sont les grands barrages du monde ?</h1>
+          <p class="chapeau">Touchez la Terre là où vous le voyez. GéoDam mesure l’écart.</p>
         </div>
-        <div class="commandes si-js" id="commandes" role="group" aria-label="Commandes du globe">
-          <button type="button" class="rond" data-vue="ouest" aria-label="Tourner vers l’ouest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <button type="button" class="rond" data-vue="nord" aria-label="Tourner vers le nord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
-          <button type="button" class="rond" data-vue="sud" aria-label="Tourner vers le sud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
-          <button type="button" class="rond" data-vue="est" aria-label="Tourner vers l’est"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-          <button type="button" class="rond" data-vue="moins" aria-label="Éloigner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-          <button type="button" class="rond" data-vue="plus" aria-label="Rapprocher"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
-          <button type="button" class="bouton discret" id="au-centre">Placer au centre</button>
+        <div class="commandes si-3d" id="commandes" role="group" aria-label="Commandes du globe">
+          <button type="button" class="rond" data-vue="ouest" aria-label="Tourner vers l’ouest">←</button>
+          <button type="button" class="rond" data-vue="nord" aria-label="Tourner vers le nord">↑</button>
+          <button type="button" class="rond" data-vue="sud" aria-label="Tourner vers le sud">↓</button>
+          <button type="button" class="rond" data-vue="est" aria-label="Tourner vers l’est">→</button>
+          <button type="button" class="rond" data-vue="moins" aria-label="Éloigner">−</button>
+          <button type="button" class="rond" data-vue="plus" aria-label="Rapprocher">+</button>
+          <button type="button" class="bouton discret" id="au-centre">Repère au centre</button>
         </div>
-        <p class="note secours" id="secours" hidden>La 3D n’est pas disponible ici. La partie reste jouable avec les coordonnées.</p>
-      </div>
-
-      <section class="manche si-js" aria-labelledby="question">
-        <p class="avancee"><span id="rang">Barrage 1 sur 5</span><span id="total">0 point</span></p>
-        <h2 id="question" tabindex="-1">Où est le barrage Atatürk ?</h2>
-        <div id="jeu">
-          <p id="amorce">Il retient l’un des deux grands fleuves de la Mésopotamie.</p>
-          <ol class="indices" id="indices"></ol>
-          <p class="aide" id="mode-emploi">Touchez le globe pour placer votre repère, faites glisser pour le tourner. Au clavier : flèches pour tourner, + et − pour zoomer, Entrée pour placer le repère au centre.</p>
-          <div class="actions" id="actions">
-            <button type="button" class="bouton plein" id="valider" disabled>Valider ma réponse</button>
-            <button type="button" class="bouton discret" id="indice">Indice (−10 %)</button>
+        <section class="partie si-js" aria-labelledby="question">
+          <img id="photo" src="img/serre-photo.webp" width="608" height="380" alt="">
+          <div class="texte">
+            <p class="avancee"><span id="rang"></span> <span id="total"></span></p>
+            <h2 id="question" tabindex="-1">Où est Serre-Ponçon ?</h2>
+            <div id="jeu">
+              <p id="amorce"></p>
+              <ol class="indices" id="indices"></ol>
+              <button type="button" class="bouton discret" id="indice">Indice (−10 %)</button>
+              <details id="saisie"><summary>Donner des coordonnées</summary>
+                <form id="coordonnees"><label>Latitude <input name="lat" type="number" step="any" min="-90" max="90" required></label><label>Longitude <input name="lon" type="number" step="any" min="-180" max="180" required></label><button class="bouton discret">Placer ici</button></form>
+              </details>
+            </div>
+            <div id="verdict" hidden>
+              <p class="distance"><strong id="ecart"></strong> <span id="gain"></span></p>
+              <p id="lieu"></p>
+              <div class="actions"><button type="button" class="bouton plein" id="suivant">Barrage suivant</button><a class="bouton discret" id="plonger" href="#serre">Plonger dessus</a></div>
+            </div>
+            <div id="bilan" hidden>
+              <ol class="recapitulatif" id="recapitulatif"></ol>
+              <div class="actions"><a class="bouton principal" href="https://jul1n.github.io/GeoDam/">Jouer une vraie partie</a><button type="button" class="bouton discret" id="rejouer">Recommencer</button></div>
+            </div>
           </div>
-          <details id="saisie">
-            <summary>Placer avec des coordonnées</summary>
-            <form id="coordonnees">
-              <label>Latitude <input name="lat" type="number" step="any" min="-90" max="90" required></label>
-              <label>Longitude <input name="lon" type="number" step="any" min="-180" max="180" required></label>
-              <button class="bouton discret">Placer ici</button>
-            </form>
-            <p class="note">Nord et est : nombres positifs. Sud et ouest : négatifs.</p>
-          </details>
-        </div>
-        <div id="verdict" hidden>
-          <p class="distance"><strong id="ecart"></strong> <span id="gain"></span></p>
-          <p id="lieu"></p>
-          <button type="button" class="bouton plein" id="suivant">Barrage suivant</button>
-        </div>
-        <div id="bilan" hidden>
-          <ol class="recapitulatif" id="recapitulatif"></ol>
-          <p>Le jeu complet ajoute les photos, trois niveaux et le choix d’un pays ou d’un continent.</p>
-          <div class="actions">
-            <a class="bouton principal" href="https://jul1n.github.io/GeoDam/">Jouer une vraie partie</a>
-            <button type="button" class="bouton discret" id="rejouer">Recommencer</button>
-          </div>
-        </div>
-        <p class="note">Extrait d’exemple : cinq barrages du jeu, avec des indices écrits pour cette page. Rien n’est enregistré.</p>
+        </section>
+        <p class="hors-ecran" id="mode-emploi">Touchez la Terre pour placer votre repère, faites glisser pour la tourner. Au clavier : flèches pour tourner, plus et moins pour zoomer, Entrée pour placer le repère au centre.</p>
+        <div class="plate" id="plate"><img src="img/terre-2k.webp" width="2048" height="1024" loading="lazy" alt="Carte satellite de la Terre."><i id="p-moi" hidden></i><i id="p-vrai" hidden></i></div>
+        <p class="note secours" id="secours" hidden>La 3D n’est pas disponible ici. La partie se joue sur la carte à plat.</p>
+        <noscript><p>La partie d’essai demande JavaScript, comme le jeu lui-même. <a href="https://jul1n.github.io/GeoDam/">Ouvrir GéoDam</a></p></noscript>
       </section>
-      <noscript><p class="manche note">La partie d’essai demande JavaScript, comme le jeu lui-même.</p></noscript>
-      <p class="hors-ecran" id="annonce" role="status"></p>
-    </section>
 
-    <section class="regle" aria-labelledby="titre-regle">
-      <div>
-        <h2 id="titre-regle">Chaque kilomètre compte</h2>
-        <p>Dans une partie mondiale, un repère posé pile au bon endroit rapporte 5 000 points. Le score baisse ensuite avec la distance, vite au début. Chaque indice demandé retire 10 % du score du barrage.</p>
-        <ul class="reperes">
-          <li><span>500 km</span> <b>3 583 points</b></li>
-          <li><span>1 500 km</span> <b>1 839 points</b></li>
-          <li><span>5 000 km</span> <b>178 points</b></li>
-        </ul>
-      </div>
-      <div class="courbe">
-        <svg viewBox="0 0 640 250" role="img" aria-label="Courbe des points selon la distance : 5 000 points à 0 km, 1 839 à 1 500 km, presque rien à 8 000 km.">
-          <path class="axe" d="M40 20H620M40 115H620M40 210H620"/>
-          <path class="aire" d="M40.0 20.0L54.5 43.7L69.0 64.5L83.5 82.6L98.0 98.5L112.5 112.5L127.0 124.6L141.5 135.3L156.0 144.6L170.5 152.8L185.0 159.9L199.5 166.2L214.0 171.6L228.5 176.4L243.0 180.6L257.5 184.3L272.0 187.5L286.5 190.3L301.0 192.8L315.5 194.9L330.0 196.8L344.5 198.4L359.0 199.9L373.5 201.2L388.0 202.3L402.5 203.2L417.0 204.1L431.5 204.8L446.0 205.5L460.5 206.0L475.0 206.5L489.5 207.0L504.0 207.3L518.5 207.7L533.0 208.0L547.5 208.2L562.0 208.4L576.5 208.6L591.0 208.8L605.5 209.0L620.0 209.1L620 210L40 210Z"/><path class="ligne" d="M40.0 20.0L54.5 43.7L69.0 64.5L83.5 82.6L98.0 98.5L112.5 112.5L127.0 124.6L141.5 135.3L156.0 144.6L170.5 152.8L185.0 159.9L199.5 166.2L214.0 171.6L228.5 176.4L243.0 180.6L257.5 184.3L272.0 187.5L286.5 190.3L301.0 192.8L315.5 194.9L330.0 196.8L344.5 198.4L359.0 199.9L373.5 201.2L388.0 202.3L402.5 203.2L417.0 204.1L431.5 204.8L446.0 205.5L460.5 206.0L475.0 206.5L489.5 207.0L504.0 207.3L518.5 207.7L533.0 208.0L547.5 208.2L562.0 208.4L576.5 208.6L591.0 208.8L605.5 209.0L620.0 209.1"/>
-          <g class="graduation"><text x="620" y="14" text-anchor="end">5 000 points</text><text x="40" y="236">0 km</text><text x="330" y="236" text-anchor="middle">4 000 km</text><text x="620" y="236" text-anchor="end">8 000 km</text></g>
-          <g id="curseur" class="curseur si-js"><path d="M0 0V210"/><circle r="9"/></g>
-        </svg>
-        <div class="reglages si-js">
-          <label for="distance">Distance entre le repère et le barrage</label>
-          <input type="range" id="distance" min="0" max="8000" step="50" value="500">
-          <fieldset>
-            <legend>Indices demandés</legend>
-            <label><input type="radio" name="nb" value="0" checked> 0</label>
-            <label><input type="radio" name="nb" value="1"> 1</label>
-            <label><input type="radio" name="nb" value="2"> 2</label>
-            <label><input type="radio" name="nb" value="3"> 3</label>
-          </fieldset>
-          <p class="resultat"><output id="resultat" for="distance">500 km : 3 583 points</output></p>
-        </div>
-      </div>
-    </section>
+      <section class="plongee gauche" data-lieu="itaipu" aria-labelledby="t-itaipu">
+        <span class="ancre" id="itaipu"></span>
+        <article class="fiche">
+          <figure><img src="img/itaipu-photo.webp" width="608" height="380" loading="lazy" alt="Barrage d’Itaipu vu du ciel, évacuateur ouvert."><figcaption>Photo : Jonas de Carvalho, <a href="https://commons.wikimedia.org/wiki/File:Itaipu_geral.jpg">Itaipu geral</a>, CC BY-SA 2.0</figcaption></figure>
+          <h2 id="t-itaipu">Itaipu</h2>
+          <p class="ou">Paraná, entre le Brésil et le Paraguay</p>
+          <p>Sa crête fait près de quarante fois sa hauteur. Vu à l’échelle, ce géant devient un long trait posé sur le Paraná.</p>
+          <dl class="cotes"><div class="or"><dt>Crête</dt><dd>7 750 m</dd></div><div class="or"><dt>Hauteur</dt><dd>196 m</dd></div><div><dt>Retenue</dt><dd>29 km³</dd></div><div><dt>Puissance</dt><dd>14 000 MW</dd></div><div><dt>Année</dt><dd>1991</dd></div></dl>
+          <div class="actions si-3d"><button type="button" class="bouton discret" data-eiffel aria-pressed="false">Planter la tour Eiffel</button><button type="button" class="rond" data-tourne="-30" aria-label="Tourner autour, vers la gauche">↺</button><button type="button" class="rond" data-tourne="30" aria-label="Tourner autour, vers la droite">↻</button></div>
+          <p class="note">Image Sentinel-2, 1<sup>er</sup> mai 2025, NASA HLS. Dimensions : registre ICOLD.</p>
+        </article>
+      </section>
+      <section class="plongee droite" data-lieu="sanxia" aria-labelledby="t-sanxia">
+        <span class="ancre" id="sanxia"></span>
+        <article class="fiche">
+          <figure><img src="img/sanxia-photo.webp" width="608" height="380" loading="lazy" alt="Barrage des Trois-Gorges et ses portiques rouges."><figcaption>Photo : Le Grand Portage, retouche Rehman, <a href="https://commons.wikimedia.org/wiki/File:ThreeGorgesDam-China2009.jpg">ThreeGorgesDam-China2009</a>, CC BY 2.0</figcaption></figure>
+          <h2 id="t-sanxia">Trois-Gorges</h2>
+          <p class="ou">Yangtsé, en Chine</p>
+          <p>La plus forte puissance de tout le jeu : 22 500 MW. Le trait clair en travers du fleuve se voit déjà à trente mètres par pixel.</p>
+          <dl class="cotes"><div class="or"><dt>Crête</dt><dd>2 335 m</dd></div><div class="or"><dt>Hauteur</dt><dd>181 m</dd></div><div><dt>Retenue</dt><dd>39 km³</dd></div><div><dt>Puissance</dt><dd>22 500 MW</dd></div><div><dt>Année</dt><dd>2010</dd></div></dl>
+          <div class="actions si-3d"><button type="button" class="bouton discret" data-eiffel aria-pressed="false">Planter la tour Eiffel</button><button type="button" class="rond" data-tourne="-30" aria-label="Tourner autour, vers la gauche">↺</button><button type="button" class="rond" data-tourne="30" aria-label="Tourner autour, vers la droite">↻</button></div>
+          <p class="note">Image Sentinel-2, 10 novembre 2024, NASA HLS. Dimensions : registre ICOLD.</p>
+        </article>
+      </section>
+      <section class="plongee gauche" data-lieu="coulee" aria-labelledby="t-coulee">
+        <span class="ancre" id="coulee"></span>
+        <article class="fiche">
+          <figure><img src="img/coulee-photo.webp" width="608" height="380" loading="lazy" alt="Déversoir de Grand Coulee couvert d’eau."><figcaption>Photo : Auteur inconnu, <a href="https://commons.wikimedia.org/wiki/File:Coulee_Corridor_Scenic_Byway_-_Grand_Coulee_Dam_-_NARA_-_7717825.jpg">Archives nationales des États-Unis</a>, domaine public</figcaption></figure>
+          <h2 id="t-coulee">Grand Coulee</h2>
+          <p class="ou">Columbia, aux États-Unis</p>
+          <p>Ici la photo aérienne prend le relais : on distingue les routes, le pont et les maisons, juste en aval.</p>
+          <dl class="cotes"><div class="or"><dt>Crête</dt><dd>1 729 m</dd></div><div class="or"><dt>Hauteur</dt><dd>168 m</dd></div><div><dt>Retenue</dt><dd>12 km³</dd></div><div><dt>Puissance</dt><dd>6 809 MW</dd></div><div><dt>Année</dt><dd>1941</dd></div></dl>
+          <div class="actions si-3d"><button type="button" class="bouton discret" data-eiffel aria-pressed="false">Planter la tour Eiffel</button><button type="button" class="rond" data-tourne="-30" aria-label="Tourner autour, vers la gauche">↺</button><button type="button" class="rond" data-tourne="30" aria-label="Tourner autour, vers la droite">↻</button></div>
+          <p class="note">Photo aérienne USGS. Dimensions : registre ICOLD.</p>
+        </article>
+      </section>
+      <section class="plongee droite" data-lieu="serre" aria-labelledby="t-serre">
+        <span class="ancre" id="serre"></span>
+        <article class="fiche">
+          <figure><img src="img/serre-photo.webp" width="608" height="380" loading="lazy" alt="Barrage de Serre-Ponçon et son lac, vus du belvédère."><figcaption>Photo : Mathieu Brossais, <a href="https://commons.wikimedia.org/wiki/File:Barrage_de_Serre-Pon%C3%A7on_depuis_le_belv%C3%A9d%C3%A8re_EDF.jpg">Barrage de Serre-Ponçon depuis le belvédère</a>, CC BY 4.0</figcaption></figure>
+          <h2 id="t-serre">Serre-Ponçon</h2>
+          <p class="ou">Durance, dans les Hautes-Alpes</p>
+          <p>Pas de mur de béton : un talus d’enrochement en travers de la vallée. Le voile orange en montre seulement la hauteur et la longueur.</p>
+          <dl class="cotes"><div class="or"><dt>Crête</dt><dd>600 m</dd></div><div class="or"><dt>Hauteur</dt><dd>130 m</dd></div><div><dt>Retenue</dt><dd>1,3 km³</dd></div><div><dt>Puissance</dt><dd>380 MW</dd></div><div><dt>Année</dt><dd>1960</dd></div></dl>
+          <div class="actions si-3d"><button type="button" class="bouton discret" data-eiffel aria-pressed="false">Planter la tour Eiffel</button><button type="button" class="rond" data-tourne="-30" aria-label="Tourner autour, vers la gauche">↺</button><button type="button" class="rond" data-tourne="30" aria-label="Tourner autour, vers la droite">↻</button></div>
+          <p class="note">Photo aérienne IGN, BD ORTHO. Dimensions : registre ICOLD.</p>
+        </article>
+      </section>
 
-    <section class="atouts" aria-labelledby="titre-atouts">
-      <h2 id="titre-atouts">Ce qui vous attend dans le jeu</h2>
-      <div class="niveaux">
+      <section class="regle" id="section-regle" aria-labelledby="t-regle">
+        <span class="ancre" id="regle"></span>
+        <article class="fiche">
+          <h2 id="t-regle">Chaque kilomètre compte</h2>
+          <p>Le barrage est au point vert. Partout sur le cercle orange, votre repère vaudrait :</p>
+          <p class="score"><output id="resultat" for="distance">1 839 points</output><span id="a-km">à 1 500 km</span></p>
+          <label for="distance" class="si-js">Agrandir le cercle</label>
+          <input type="range" id="distance" class="si-js" min="0" max="8000" step="50" value="1500">
+          <fieldset class="si-js"><legend>Indices demandés</legend><label><input type="radio" name="nb" value="0" checked> 0</label><label><input type="radio" name="nb" value="1"> 1</label><label><input type="radio" name="nb" value="2"> 2</label><label><input type="radio" name="nb" value="3"> 3</label></fieldset>
+          <p class="note">5 000 points pile au bon endroit, 3 583 à 500 km, 178 à 5 000 km : c’est la règle d’une partie mondiale. <span class="si-3d">Touchez aussi la Terre pour essayer un endroit précis.</span></p>
+        </article>
+      </section>
+    </div>
+
+    <div class="suite">
+      <section class="niveaux" aria-labelledby="t-niveaux">
         <div>
-          <h3>Trois niveaux de difficulté</h3>
-          <p>Une partie compte cinq barrages. Le niveau change ce que vous voyez au départ. On joue sur le monde entier, un continent ou un pays.</p>
+          <h2 id="t-niveaux">Que voulez-vous voir avant de répondre ?</h2>
+          <fieldset class="choix si-js"><legend class="hors-ecran">Niveau</legend><label><input type="radio" name="niveau" value="facile" checked><span>Facile</span></label><label><input type="radio" name="niveau" value="moyen"><span>Moyen</span></label><label><input type="radio" name="niveau" value="difficile"><span>Difficile</span></label></fieldset>
+          <p id="dit-niveau" role="status">Facile : la photo, le nom et les premiers indices, avec les barrages les plus connus.</p>
+          <p>Une partie compte cinq barrages, sur le monde entier, un continent ou un pays.</p>
         </div>
-        <table>
-          <caption class="hors-ecran">Ce que montre chaque niveau au départ</caption>
-          <thead><tr><th scope="col">Niveau</th><th scope="col">Photo</th><th scope="col">Nom et premiers indices</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Facile</th><td>oui</td><td>oui</td></tr>
-            <tr><th scope="row">Moyen</th><td>oui</td><td>à demander</td></tr>
-            <tr><th scope="row">Difficile</th><td>non</td><td>oui</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <dl>
-        <div><dt>Un barrage du jour</dt><dd>Six essais pour trouver le même barrage que tout le monde. Après chaque erreur, vous recevez la distance, une flèche et un nouvel indice.</dd></div>
-        <div><dt>Jouable sans souris</dt><dd>Le repère peut se placer au centre de la carte ou avec une latitude et une longitude.</dd></div>
-        <div><dt>Une partie se reprend</dt><dd>Réponses et indices sont sauvegardés dans le navigateur. Vous pouvez fermer la page et reprendre plus tard depuis l’accueil.</dd></div>
-      </dl>
-    </section>
-
-    <section class="limites" aria-labelledby="titre-limites">
-      <h2 id="titre-limites">Bon à savoir</h2>
-      <ul>
-        <li><b>C’est une démonstration.</b> Les scores restent sur votre appareil et ne sont pas partagés. Des joueurs fictifs remplissent le classement mondial.</li>
-        <li><b>C’est un prototype non officiel.</b> Il s’appuie sur le registre mondial des barrages de la CIGB/ICOLD, sans être un produit de cette organisation. Certaines fiches contiennent des erreurs, et la position d’un barrage peut être approximative.</li>
-        <li><b>Il faut une connexion</b> pour voir les fonds de carte d’Esri et les photos de Wikimedia Commons. Cette page-ci n’appelle aucun autre site.</li>
-      </ul>
-      <p class="appel"><a class="bouton principal" href="https://jul1n.github.io/GeoDam/">Essayer GéoDam</a> <a class="lien" href="https://github.com/jul1n/GeoDam">Lire le code sur GitHub</a></p>
-    </section>
+        <div class="carton" id="carton" data-niveau="facile">
+          <div class="cache"><img src="img/manic-photo.webp" width="608" height="380" loading="lazy" alt="Barrage à voûtes multiples, au Québec."><span>Pas de photo</span></div>
+          <div class="cache"><dl><div><dt>Nom</dt><dd>Daniel-Johnson (Manic 5)</dd></div><div><dt>Cours d’eau</dt><dd>Manicouagan</dd></div><div><dt>Hauteur</dt><dd>214 m</dd></div><div><dt>Année</dt><dd>1968</dd></div></dl><span>Nom et indices à demander</span></div>
+        </div>
+      </section>
+      <section class="aussi" aria-labelledby="t-aussi">
+        <h2 id="t-aussi">Aussi dans le jeu</h2>
+        <dl>
+          <div><dt>Le barrage du jour</dt><dd>Six essais pour trouver le même barrage que tout le monde. Après chaque erreur : la distance, une flèche et un nouvel indice.</dd></div>
+          <div><dt>Une partie se reprend</dt><dd>Réponses et indices restent dans le navigateur. Fermez la page, reprenez plus tard.</dd></div>
+          <div><dt>Jouable sans souris</dt><dd>Le repère se place aussi au centre de la carte ou avec des coordonnées.</dd></div>
+        </dl>
+      </section>
+      <section class="limites" aria-labelledby="t-limites">
+        <h2 id="t-limites">Bon à savoir</h2>
+        <ul>
+          <li><b>C’est une démonstration.</b> Les scores restent sur votre appareil. Des joueurs fictifs remplissent le classement mondial.</li>
+          <li><b>C’est un prototype non officiel.</b> Il s’appuie sur le registre mondial des barrages de la CIGB/ICOLD, sans être un produit de cette organisation. Certaines fiches contiennent des erreurs et des positions approximatives.</li>
+          <li><b>Le jeu a besoin d’une connexion</b> pour les cartes d’Esri et les photos de Wikimedia Commons. Cette page-ci n’appelle aucun autre site.</li>
+        </ul>
+        <p class="actions"><a class="bouton principal" href="https://jul1n.github.io/GeoDam/">Jouer à GéoDam</a> <a href="https://github.com/jul1n/GeoDam">Lire le code sur GitHub</a></p>
+      </section>
+    </div>
   </main>
 
   <footer>
-    <p>Positions des cinq barrages : Wikidata. Contours et relief du globe : dessin simplifié fait pour cette page, hauteurs exagérées. 3D : <a href="./vendor/LICENSE-three.txt">Three.js, licence MIT</a>.</p>
+    <h2>Images et données</h2>
+    <p>Terre et régions : <a href="https://visibleearth.nasa.gov/collection/1484/blue-marble">Blue Marble Next Generation</a>, NASA Earth Observatory. Itaipu et Trois-Gorges : Harmonized Landsat Sentinel-2, NASA ; données Copernicus Sentinel modifiées 2024 et 2025. Autour de Grand Coulee et de Serre-Ponçon : Landsat WELD, NASA/USGS. Images servies par <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api">NASA GIBS</a>, puis éclaircies et réduites. Grand Coulee de près : <a href="https://basemap.nationalmap.gov/">USGS The National Map</a>. Serre-Ponçon de près : <a href="https://geoservices.ign.fr/bdortho">IGN, BD ORTHO</a>, <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte 2.0</a>.</p>
+    <p>Photo du barrage Daniel-Johnson : Bouchecl, <a href="https://commons.wikimedia.org/wiki/File:Barrage_Daniel-Johnson2_edited.jpg">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>. Les autres photos sont créditées sur leur planche. Toutes sont recadrées et réduites. <a href="CREDITS.md">Détail des crédits</a>.</p>
+    <p>Positions et dimensions : registre mondial des barrages, CIGB/ICOLD, 2025. Le tracé des crêtes est relevé à la main sur les images : il peut être plus court que la longueur du registre. 3D : <a href="vendor/three-LICENSE.txt">Three.js, licence MIT</a>.</p>
   </footer>
 </body>
 </html>
